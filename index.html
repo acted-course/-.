@@ -1,0 +1,2351 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>একটেড - অনলাইন লার্নিং প্ল্যাটফর্ম</title>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        :root {
+            --primary: #2563eb;
+            --secondary: #1e40af;
+            --accent: #f59e0b;
+            --dark: #1f2937;
+            --light: #f8fafc;
+            --danger: #ef4444;
+            --success: #10b981;
+            --gray: #6b7280;
+            --light-gray: #e5e7eb;
+            --bg-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --card-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            --text-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --shadow: 0 10px 25px rgba(0,0,0,0.1);
+            --shadow-hover: 0 15px 35px rgba(0,0,0,0.15);
+        }
+
+        body {
+            background: #f8fafc;
+            min-height: 100vh;
+            color: #374151;
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* Header */
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            box-shadow: 0 2px 15px rgba(0, 0, 0, 0.08);
+            padding: 1rem 0;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .nav-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.8rem;
+            font-weight: bold;
+            background: var(--text-gradient);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .logo i {
+            font-size: 2rem;
+        }
+
+        /* Notice Bar - Modified for ticker effect */
+        .notice-bar {
+            background: var(--bg-gradient);
+            color: white;
+            padding: 0.7rem 0;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            height: 40px;
+        }
+
+        .notice-icon {
+            position: absolute;
+            left: 15px;
+            z-index: 2;
+            font-size: 1.2rem;
+        }
+
+        .notice-close {
+            position: absolute;
+            right: 15px;
+            z-index: 2;
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+
+        .notice-close:hover {
+            transform: scale(1.1);
+        }
+
+        .notice-ticker-container {
+            width: 100%;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .notice-ticker {
+            display: inline-block;
+            padding-left: 100%;
+            white-space: nowrap;
+            animation: ticker 20s linear infinite;
+            font-weight: 500;
+        }
+
+        @keyframes ticker {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-100%); }
+        }
+
+        /* Mobile Menu Button */
+        .mobile-menu-btn {
+            display: none;
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            color: var(--dark);
+            cursor: pointer;
+            z-index: 1600;
+            transition: all 0.3s;
+        }
+
+        .mobile-menu-btn:hover {
+            color: var(--primary);
+        }
+
+        .nav-links {
+            display: flex;
+            list-style: none;
+            gap: 2rem;
+            align-items: center;
+        }
+
+        .nav-links a {
+            text-decoration: none;
+            color: var(--dark);
+            font-weight: 500;
+            transition: color 0.3s;
+            cursor: pointer;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            position: relative;
+        }
+
+        .nav-links a:hover {
+            color: var(--primary);
+            background: #f1f5f9;
+        }
+
+        .nav-links a.active {
+            color: var(--primary);
+            background: rgba(37, 99, 235, 0.1);
+        }
+
+        .auth-buttons {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .btn {
+            padding: 0.6rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.95rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transition: left 0.5s;
+        }
+
+        .btn:hover::before {
+            left: 100%;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+            box-shadow: var(--shadow);
+        }
+
+        .btn-primary:hover {
+            background: var(--secondary);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+        }
+
+        .btn-outline:hover {
+            background: var(--primary);
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #0da271;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: var(--gray);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+            transform: translateY(-2px);
+        }
+
+        .btn-sm {
+            padding: 0.4rem 1rem;
+            font-size: 0.85rem;
+        }
+
+        /* Hero Section */
+        .hero {
+            background: var(--bg-gradient);
+            color: white;
+            padding: 5rem 1.5rem;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 100" fill="%23ffffff" opacity="0.1"><polygon points="1000,100 1000,0 0,100"></polygon></svg>');
+            background-size: cover;
+        }
+
+        .hero-content {
+            max-width: 800px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        .hero-title {
+            font-size: 3rem;
+            margin-bottom: 1.5rem;
+            font-weight: 700;
+            line-height: 1.2;
+            animation: fadeInUp 1s ease;
+        }
+
+        .hero-subtitle {
+            font-size: 1.3rem;
+            margin-bottom: 2.5rem;
+            opacity: 0.9;
+            font-weight: 300;
+            animation: fadeInUp 1s ease 0.2s both;
+        }
+
+        /* Courses Section */
+        .section {
+            padding: 4rem 1.5rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .section-title {
+            font-size: 2.5rem;
+            text-align: center;
+            margin-bottom: 3rem;
+            color: var(--dark);
+            font-weight: 700;
+            position: relative;
+            animation: fadeIn 1s ease;
+        }
+
+        .section-title::after {
+            content: '';
+            display: block;
+            width: 80px;
+            height: 4px;
+            background: var(--primary);
+            margin: 1rem auto;
+            border-radius: 2px;
+        }
+
+        .courses-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 2rem;
+        }
+
+        .course-card {
+            background: white;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+            border: 1px solid var(--light-gray);
+            animation: fadeIn 0.5s ease;
+            position: relative;
+        }
+
+        .course-card:hover {
+            transform: translateY(-8px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .course-image {
+            width: 100%;
+            height: 200px;
+            background: var(--card-gradient);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 3.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .course-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s;
+        }
+
+        .course-card:hover .course-image img {
+            transform: scale(1.05);
+        }
+
+        .course-badge {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: var(--accent);
+            color: white;
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        .course-content {
+            padding: 1.8rem;
+        }
+
+        .course-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 0.8rem;
+            color: var(--dark);
+            line-height: 1.3;
+        }
+
+        .course-description {
+            color: var(--gray);
+            margin-bottom: 1.2rem;
+            line-height: 1.6;
+        }
+
+        .course-price {
+            font-size: 1.6rem;
+            font-weight: bold;
+            color: var(--primary);
+            margin-bottom: 1.2rem;
+        }
+
+        .course-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 1.5rem;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 2000;
+            backdrop-filter: blur(5px);
+            padding: 1rem;
+            overflow-y: auto;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            padding: 2.5rem;
+            max-width: 500px;
+            margin: 2rem auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: modalAppear 0.3s ease-out;
+            position: relative;
+        }
+
+        @keyframes modalAppear {
+            from {
+                opacity: 0;
+                transform: translateY(-20px) scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        .modal-title {
+            font-size: 1.6rem;
+            color: var(--dark);
+            font-weight: 700;
+        }
+
+        .close-modal {
+            font-size: 1.8rem;
+            cursor: pointer;
+            color: var(--gray);
+            transition: color 0.3s;
+        }
+
+        .close-modal:hover {
+            color: var(--dark);
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.6rem;
+            color: var(--dark);
+            font-weight: 600;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 1rem;
+            border: 2px solid var(--light-gray);
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus {
+            border-color: var(--primary);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .submit-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 1.2rem 2rem;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 100%;
+            margin-top: 1rem;
+            font-size: 1rem;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .submit-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transition: left 0.5s;
+        }
+
+        .submit-btn:hover::before {
+            left: 100%;
+        }
+
+        .submit-btn:hover {
+            background: var(--secondary);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(37, 99, 235, 0.4);
+        }
+
+        .submit-btn:disabled {
+            background: var(--gray);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* User Dashboard */
+        .dashboard {
+            display: none;
+        }
+
+        .user-info {
+            background: white;
+            padding: 2rem;
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+            margin-bottom: 2rem;
+            border: 1px solid var(--light-gray);
+            animation: fadeIn 0.5s ease;
+        }
+
+        .user-info h3 {
+            margin-bottom: 1.5rem;
+            color: var(--dark);
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .user-info p {
+            margin-bottom: 0.8rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .purchased-courses {
+            background: white;
+            padding: 2rem;
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--light-gray);
+            animation: fadeIn 0.5s ease 0.2s both;
+        }
+
+        /* Course Content Section */
+        .course-content-section {
+            display: none;
+        }
+
+        .content-header {
+            background: white;
+            padding: 2rem;
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+            margin-bottom: 2rem;
+            border: 1px solid var(--light-gray);
+            animation: fadeIn 0.5s ease;
+        }
+
+        .content-nav {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .content-item {
+            background: white;
+            border: 1px solid var(--light-gray);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            transition: all 0.3s;
+            cursor: pointer;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .content-item:hover {
+            border-color: var(--primary);
+            transform: translateY(-3px);
+            box-shadow: var(--shadow);
+        }
+
+        .content-item h4 {
+            margin-bottom: 0.5rem;
+            color: var(--dark);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .content-item p {
+            color: var(--gray);
+            margin-bottom: 1rem;
+        }
+
+        .class-video {
+            width: 100%;
+            height: 600px;
+            border-radius: 12px;
+            background: #000;
+            margin-bottom: 1.5rem;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .class-video iframe {
+            width: 100%;
+            height: 100%;
+            border-radius: 12px;
+        }
+
+        .class-video video {
+            width: 100%;
+            height: 100%;
+            border-radius: 12px;
+        }
+
+        .video-controls {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.7);
+            border-radius: 8px;
+            padding: 0.5rem;
+            display: flex;
+            gap: 0.5rem;
+            z-index: 10;
+        }
+
+        .quality-select {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: none;
+            padding: 0.4rem 0.8rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: all 0.3s;
+        }
+
+        .quality-select:hover {
+            background: var(--primary);
+        }
+
+        .class-resources {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        /* Loading */
+        .loading {
+            text-align: center;
+            padding: 3rem;
+            color: var(--gray);
+            animation: pulse 2s infinite;
+        }
+
+        .loading i {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            color: var(--primary);
+        }
+
+        /* Navigation Tabs */
+        .nav-tabs {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid var(--light-gray);
+            flex-wrap: wrap;
+        }
+
+        .nav-tab {
+            padding: 1rem 2rem;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            margin-bottom: -2px;
+            font-weight: 600;
+            color: var(--gray);
+            transition: all 0.3s;
+            text-align: center;
+        }
+
+        .nav-tab.active {
+            border-bottom: 3px solid var(--primary);
+            color: var(--primary);
+        }
+
+        .nav-tab:hover {
+            color: var(--primary);
+        }
+
+        /* Breadcrumb */
+        .breadcrumb {
+            display: flex;
+            align-items: center;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .breadcrumb-item {
+            color: var(--primary);
+            cursor: pointer;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.3s;
+        }
+
+        .breadcrumb-item:hover {
+            color: var(--secondary);
+        }
+
+        .breadcrumb-separator {
+            color: var(--gray);
+        }
+
+        /* Footer */
+        .footer {
+            background: var(--dark);
+            color: white;
+            padding: 4rem 1.5rem 2rem;
+            text-align: center;
+            margin-top: 4rem;
+        }
+
+        .footer-content h3 {
+            margin-bottom: 1rem;
+            font-size: 1.8rem;
+        }
+
+        .footer-content p {
+            opacity: 0.8;
+            margin-bottom: 1rem;
+        }
+
+        /* Mobile Menu */
+        .mobile-menu {
+            display: flex;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: white;
+            z-index: 1500;
+            padding: 2rem;
+            flex-direction: column;
+            gap: 1rem;
+            transform: translateX(-100%);
+            transition: transform 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+            box-shadow: 0 0 50px rgba(0,0,0,0.1);
+        }
+
+        .mobile-menu.active {
+            transform: translateX(0);
+        }
+
+        .mobile-menu-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--light-gray);
+        }
+
+        .mobile-menu-close {
+            font-size: 1.5rem;
+            background: none;
+            border: none;
+            color: var(--dark);
+            cursor: pointer;
+            padding: 0.5rem;
+            transition: all 0.3s;
+        }
+
+        .mobile-menu-close:hover {
+            color: var(--primary);
+            transform: rotate(90deg);
+        }
+
+        .mobile-menu-links {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .mobile-menu-links a {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            text-decoration: none;
+            color: var(--dark);
+            font-weight: 500;
+            border-radius: 8px;
+            transition: background 0.3s;
+            font-size: 1.1rem;
+        }
+
+        .mobile-menu-links a:hover {
+            background: #f1f5f9;
+            color: var(--primary);
+        }
+
+        /* Status Badge */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.4rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .status-pending {
+            background: rgba(245, 158, 11, 0.1);
+            color: #d97706;
+        }
+
+        .status-approved {
+            background: rgba(16, 185, 129, 0.1);
+            color: #059669;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .nav-container {
+                padding: 0 1rem;
+            }
+
+            .mobile-menu-btn {
+                display: block;
+            }
+
+            .nav-links {
+                display: none;
+            }
+
+            .auth-buttons {
+                display: none;
+            }
+
+            .hero {
+                padding: 3rem 1rem;
+            }
+
+            .hero-title {
+                font-size: 2.2rem;
+            }
+
+            .hero-subtitle {
+                font-size: 1.1rem;
+            }
+
+            .section {
+                padding: 3rem 1rem;
+            }
+
+            .section-title {
+                font-size: 2rem;
+            }
+
+            .courses-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .nav-tabs {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .nav-tab {
+                width: 100%;
+                text-align: center;
+            }
+
+            .modal-content {
+                padding: 1.5rem;
+                margin: 1rem auto;
+            }
+
+            .class-video {
+                height: 350px;
+            }
+
+            .btn {
+                padding: 0.7rem 1.2rem;
+            }
+
+            .notice-bar {
+                padding: 0.5rem 0;
+                height: 35px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .logo {
+                font-size: 1.5rem;
+            }
+
+            .hero-title {
+                font-size: 1.8rem;
+            }
+
+            .course-card {
+                margin: 0 0.5rem;
+            }
+
+            .course-content {
+                padding: 1.2rem;
+            }
+
+            .mobile-menu {
+                padding: 1.5rem;
+            }
+
+            .video-controls {
+                flex-direction: column;
+                right: 5px;
+                bottom: 5px;
+            }
+        }
+
+        /* Utility Classes */
+        .text-center {
+            text-align: center;
+        }
+
+        .mb-1 {
+            margin-bottom: 1rem;
+        }
+
+        .mb-2 {
+            margin-bottom: 2rem;
+        }
+
+        .mt-1 {
+            margin-top: 1rem;
+        }
+
+        .mt-2 {
+            margin-top: 2rem;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .flex {
+            display: flex;
+        }
+
+        .items-center {
+            align-items: center;
+        }
+
+        .justify-between {
+            justify-content: space-between;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease;
+        }
+
+        .slide-in {
+            animation: fadeInUp 0.5s ease;
+        }
+    </style>
+</head>
+<body>
+    <!-- Notice Bar - Modified for ticker effect -->
+    <div class="notice-bar" id="noticeBar">
+        <i class="fas fa-bullhorn notice-icon"></i>
+        <div class="notice-ticker-container">
+            <div class="notice-ticker" id="noticeContent">
+                কোর্স কেনার জন্ এই নম্বর এ টাকা পাঠাবেন (বিকাশ)
+            </div>
+        </div>
+        <button class="notice-close" id="noticeClose">
+            <i class="fas fa-times"></i>
+        </button>
+    </div>
+
+    <!-- Header -->
+    <header class="header">
+        <nav class="nav-container">
+            <div class="logo">
+                <i class="fas fa-graduation-cap"></i>
+                একটেড
+            </div>
+            
+            <!-- Desktop Navigation -->
+            <ul class="nav-links" id="desktopNav">
+                <li><a onclick="showSection('home')" class="active"><i class="fas fa-home"></i> হোম</a></li>
+                <li><a onclick="showSection('courses')"><i class="fas fa-book"></i> সকল কোর্স</a></li>
+                <li id="dashboardNav" style="display: none;"><a onclick="showSection('dashboard')"><i class="fas fa-tachometer-alt"></i> ড্যাশবোর্ড</a></li>
+            </ul>
+
+            <div class="auth-buttons" id="desktopAuth">
+                <!-- Auth buttons will be loaded here -->
+            </div>
+
+            <!-- Mobile Menu Button -->
+            <button class="mobile-menu-btn" onclick="toggleMobileMenu()">
+                <i class="fas fa-bars"></i>
+            </button>
+        </nav>
+    </header>
+
+    <!-- Mobile Menu -->
+    <div class="mobile-menu" id="mobileMenu">
+        <div class="mobile-menu-header">
+            <div class="logo">
+                <i class="fas fa-graduation-cap"></i>
+                একটেড
+            </div>
+            <button class="mobile-menu-close" onclick="toggleMobileMenu()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="mobile-menu-links" id="mobileNav">
+            <!-- Mobile navigation will be loaded here -->
+        </div>
+    </div>
+
+    <!-- Hero Section -->
+    <section class="hero" id="homeSection">
+        <div class="hero-content">
+            <h1 class="hero-title">আপনার দক্ষতা উন্নয়নের সেরা প্ল্যাটফর্ম</h1>
+            <p class="hero-subtitle">বাংলাদেশের সবচেয়ে আধুনিক অনলাইন লার্নিং প্ল্যাটফর্ম</p>
+            <button class="btn btn-primary" onclick="showSection('courses')">
+                <i class="fas fa-rocket"></i> কোর্স এক্সপ্লোর করুন
+            </button>
+        </div>
+    </section>
+
+    <!-- Courses Section -->
+    <section class="section" id="coursesSection">
+        <h2 class="section-title">আমাদের কোর্সসমূহ</h2>
+        <div class="courses-grid" id="coursesContainer">
+            <div class="loading">
+                <i class="fas fa-spinner fa-spin"></i>
+                <p>কোর্স লোড হচ্ছে...</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- User Dashboard -->
+    <section class="section dashboard" id="dashboardSection">
+        <h2 class="section-title">আমার ড্যাশবোর্ড</h2>
+        <div class="user-info" id="userInfo">
+            <!-- User info will be loaded here -->
+        </div>
+        <div class="purchased-courses">
+            <h3 style="margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem;">
+                <i class="fas fa-bookmark"></i> আমার কোর্সসমূহ
+            </h3>
+            <div id="purchasedCourses">
+                <!-- Purchased courses will be loaded here -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Course Content Section -->
+    <section class="section course-content-section" id="courseContentSection">
+        <div class="content-header">
+            <div class="breadcrumb" id="breadcrumb">
+                <!-- Breadcrumb will be loaded here -->
+            </div>
+            <h2 class="section-title" id="courseContentTitle">কোর্স কন্টেন্ট</h2>
+            <div class="content-nav" id="contentNav">
+                <!-- Content navigation will be loaded here -->
+            </div>
+        </div>
+        <div id="courseContentContainer">
+            <!-- Course content will be loaded here -->
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-content">
+            <h3>একটেড</h3>
+            <p>আপনার শিক্ষার যাত্রার বিশ্বস্ত সঙ্গী</p>
+            <p style="margin-top: 1rem;">&copy; ২০২৬ একটেড। সকল স্বত্ব সংরক্ষিত।</p>
+        </div>
+    </footer>
+
+    <!-- Login Modal -->
+    <div class="modal" id="loginModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">
+                    <i class="fas fa-sign-in-alt"></i> লগইন
+                </div>
+                <span class="close-modal" onclick="closeModals()">&times;</span>
+            </div>
+            <div class="form-group">
+                <label>ইমেইল</label>
+                <input type="email" id="loginEmail" placeholder="আপনার ইমেইল">
+            </div>
+            <div class="form-group">
+                <label>পাসওয়ার্ড</label>
+                <input type="password" id="loginPassword" placeholder="আপনার পাসওয়ার্ড">
+            </div>
+            <button class="submit-btn" onclick="login()">
+                <i class="fas fa-sign-in-alt"></i> লগইন
+            </button>
+        </div>
+    </div>
+
+    <!-- Signup Modal -->
+    <div class="modal" id="signupModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">
+                    <i class="fas fa-user-plus"></i> রেজিস্টার
+                </div>
+                <span class="close-modal" onclick="closeModals()">&times;</span>
+            </div>
+            <div class="form-group">
+                <label>নাম</label>
+                <input type="text" id="signupName" placeholder="আপনার পুরো নাম">
+            </div>
+            <div class="form-group">
+                <label>ইমেইল</label>
+                <input type="email" id="signupEmail" placeholder="আপনার ইমেইল">
+            </div>
+            <div class="form-group">
+                <label>পাসওয়ার্ড</label>
+                <input type="password" id="signupPassword" placeholder="পাসওয়ার্ড (ন্যূনতম ৬ অক্ষর)">
+            </div>
+            <div class="form-group">
+                <label>মোবাইল নম্বর</label>
+                <input type="text" id="signupPhone" placeholder="আপনার মোবাইল নম্বর">
+            </div>
+            <button class="submit-btn" onclick="signup()">
+                <i class="fas fa-user-plus"></i> রেজিস্টার
+            </button>
+        </div>
+    </div>
+
+    <!-- Purchase Modal -->
+    <div class="modal" id="purchaseModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">
+                    <i class="fas fa-shopping-cart"></i> কোর্স ক্রয়
+                </div>
+                <span class="close-modal" onclick="closeModals()">&times;</span>
+            </div>
+            <div id="purchaseCourseInfo">
+                <!-- Course info will be loaded here -->
+            </div>
+            <div class="form-group">
+                <label>মোবাইল নম্বর</label>
+                <input type="text" id="purchasePhone" placeholder="আপনার মোবাইল নম্বর">
+            </div>
+            <div class="form-group">
+                <label>ট্রানজেকশন আইডি</label>
+                <input type="text" id="transactionId" placeholder="বিকাশ/নগদ ট্রানজেকশন আইডি">
+            </div>
+            <div class="form-group">
+                <label>ট্রানজেকশন নম্বর</label>
+                <input type="text" id="transactionNumber" placeholder="ট্রানজেকশন নম্বর">
+            </div>
+            <button class="submit-btn" id="purchaseButton" onclick="purchaseCourse()">
+                <i class="fas fa-check-circle"></i> কোর্স ক্রয় করুন
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Firebase configuration - Updated with new configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyCzeCI8DDYt64ZKgOULBcUHJ5YUlAFTvnU",
+            authDomain: "word12-1fb00.firebaseapp.com",
+            databaseURL: "https://word12-1fb00-default-rtdb.firebaseio.com",
+            projectId: "word12-1fb00",
+            storageBucket: "word12-1fb00.firebasestorage.app",
+            messagingSenderId: "107182213602",
+            appId: "1:107182213602:web:05094800b45f6f311d11bb",
+            measurementId: "G-SBKGGNS0N3"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const database = firebase.database();
+
+        let currentUser = null;
+        let selectedCourse = null;
+        let currentCourseContent = null;
+        let userCourses = {};
+        let currentVideoQuality = '480'; // Default video quality
+        let currentNoticeIndex = 0;
+        let notices = [];
+        let hlsInstance = null; // HLS.js instance
+
+        // Initialize Website
+        document.addEventListener('DOMContentLoaded', function() {
+            loadCourses();
+            setupAuthListener();
+            showSection('home');
+            setupNoticeBar();
+            loadNotices();
+        });
+
+        function setupNoticeBar() {
+            const noticeBar = document.getElementById('noticeBar');
+            const noticeClose = document.getElementById('noticeClose');
+            
+            // Check if user has dismissed the notice
+            if (!localStorage.getItem('noticeDismissed')) {
+                noticeBar.style.display = 'flex';
+            }
+            
+            noticeClose.addEventListener('click', function() {
+                noticeBar.style.display = 'none';
+                localStorage.setItem('noticeDismissed', 'true');
+            });
+        }
+
+        function loadNotices() {
+            // First load default notice
+            notices.push("কোর্স কেনার জন্য 01774077462 এই নম্বর এ টাকা পাঠাবেন (বিকাশ)");
+            updateNoticeDisplay();
+            
+            // Then try to load from Firebase
+            database.ref('notices').orderByChild('active').equalTo(true).once('value', (snapshot) => {
+                const noticesData = snapshot.val();
+                notices = [];
+                
+                if (noticesData) {
+                    Object.values(noticesData).forEach(notice => {
+                        notices.push(notice.content);
+                    });
+                }
+                
+                // If no notices in database, use default notice
+                if (notices.length === 0) {
+                    notices.push("কোর্স কেনার জন্য 01774077462 এই নম্বর এ টাকা পাঠাবেন (বিকাশ)");
+                }
+                
+                // Update notice display
+                updateNoticeDisplay();
+                
+                // Start rotating notices
+                rotateNotices();
+            }).catch(error => {
+                console.error("Error loading notices:", error);
+                // Use default notice if Firebase fails
+                notices = ["কোর্স কেনার জন্য 01774077462 এই নম্বর এ টাকা পাঠাবেন (বিকাশ)"];
+                updateNoticeDisplay();
+                rotateNotices();
+            });
+        }
+
+        function updateNoticeDisplay() {
+            const noticeContent = document.getElementById('noticeContent');
+            if (notices.length > 0) {
+                noticeContent.textContent = notices[currentNoticeIndex];
+            }
+        }
+
+        function rotateNotices() {
+            if (notices.length <= 1) return;
+            
+            // Update index for next notice
+            currentNoticeIndex = (currentNoticeIndex + 1) % notices.length;
+            
+            // Update notice display
+            updateNoticeDisplay();
+            
+            // Set timeout for next rotation
+            setTimeout(rotateNotices, 10000); // Change notice every 10 seconds
+        }
+
+        function setupAuthListener() {
+            auth.onAuthStateChanged((user) => {
+                if (user) {
+                    currentUser = user;
+                    showUserNavigation();
+                    loadUserData(user.uid);
+                    updateNavigation(true);
+                    loadUserCourses(user.uid);
+                } else {
+                    currentUser = null;
+                    userCourses = {};
+                    showGuestNavigation();
+                    updateNavigation(false);
+                }
+            });
+        }
+
+        function updateNavigation(isLoggedIn) {
+            const desktopAuth = document.getElementById('desktopAuth');
+            const mobileNav = document.getElementById('mobileNav');
+            const dashboardNav = document.getElementById('dashboardNav');
+
+            if (isLoggedIn) {
+                // Desktop navigation
+                desktopAuth.innerHTML = `
+                    <button class="btn btn-outline" onclick="logout()">
+                        <i class="fas fa-sign-out-alt"></i> লগআউট
+                    </button>
+                `;
+                dashboardNav.style.display = 'block';
+
+                // Mobile navigation
+                mobileNav.innerHTML = `
+                    <a onclick="showSection('home'); toggleMobileMenu();">
+                        <i class="fas fa-home"></i> হোম
+                    </a>
+                    <a onclick="showSection('courses'); toggleMobileMenu();">
+                        <i class="fas fa-book"></i> সকল কোর্স
+                    </a>
+                    <a onclick="showSection('dashboard'); toggleMobileMenu();">
+                        <i class="fas fa-tachometer-alt"></i> ড্যাশবোর্ড
+                    </a>
+                    <a onclick="logout(); toggleMobileMenu();">
+                        <i class="fas fa-sign-out-alt"></i> লগআউট
+                    </a>
+                `;
+            } else {
+                // Desktop navigation
+                desktopAuth.innerHTML = `
+                    <button class="btn btn-outline" onclick="openLoginModal()">
+                        <i class="fas fa-sign-in-alt"></i> লগইন
+                    </button>
+                    <button class="btn btn-primary" onclick="openSignupModal()">
+                        <i class="fas fa-user-plus"></i> রেজিস্টার
+                    </button>
+                `;
+                dashboardNav.style.display = 'none';
+
+                // Mobile navigation
+                mobileNav.innerHTML = `
+                    <a onclick="showSection('home'); toggleMobileMenu();">
+                        <i class="fas fa-home"></i> হোম
+                    </a>
+                    <a onclick="showSection('courses'); toggleMobileMenu();">
+                        <i class="fas fa-book"></i> সকল কোর্স
+                    </a>
+                    <a onclick="openLoginModal(); toggleMobileMenu();">
+                        <i class="fas fa-sign-in-alt"></i> লগইন
+                    </a>
+                    <a onclick="openSignupModal(); toggleMobileMenu();">
+                        <i class="fas fa-user-plus"></i> রেজিস্টার
+                    </a>
+                `;
+            }
+        }
+
+        function toggleMobileMenu() {
+            const mobileMenu = document.getElementById('mobileMenu');
+            mobileMenu.classList.toggle('active');
+            
+            // Toggle body scroll when menu is open
+            if (mobileMenu.classList.contains('active')) {
+                document.body.style.overflow = 'hidden';
+            } else {
+                document.body.style.overflow = '';
+            }
+        }
+
+        function showGuestNavigation() {
+            showSection('home');
+        }
+
+        function showUserNavigation() {
+            showSection('courses');
+        }
+
+        function showSection(sectionName) {
+            // Update active nav link
+            document.querySelectorAll('.nav-links a').forEach(link => {
+                link.classList.remove('active');
+            });
+            
+            if (sectionName === 'home') {
+                document.querySelector('.nav-links a[onclick="showSection(\'home\')"]').classList.add('active');
+            } else if (sectionName === 'courses') {
+                document.querySelector('.nav-links a[onclick="showSection(\'courses\')"]').classList.add('active');
+            } else if (sectionName === 'dashboard') {
+                document.querySelector('.nav-links a[onclick="showSection(\'dashboard\')"]').classList.add('active');
+            }
+            
+            // Hide all sections
+            document.getElementById('homeSection').style.display = 'none';
+            document.getElementById('coursesSection').style.display = 'none';
+            document.getElementById('dashboardSection').style.display = 'none';
+            document.getElementById('courseContentSection').style.display = 'none';
+            
+            // Show selected section
+            if (sectionName === 'home') {
+                document.getElementById('homeSection').style.display = 'block';
+            } else if (sectionName === 'courses') {
+                document.getElementById('coursesSection').style.display = 'block';
+            } else if (sectionName === 'dashboard') {
+                document.getElementById('dashboardSection').style.display = 'block';
+            } else if (sectionName === 'courseContent') {
+                document.getElementById('courseContentSection').style.display = 'block';
+            }
+            
+            // Close mobile menu when navigating
+            const mobileMenu = document.getElementById('mobileMenu');
+            if (mobileMenu.classList.contains('active')) {
+                toggleMobileMenu();
+            }
+        }
+
+        function loadUserCourses(userId) {
+            database.ref('userCourses/' + userId).on('value', (snapshot) => {
+                userCourses = snapshot.val() || {};
+                // Update courses display after userCourses is loaded
+                loadCourses();
+            });
+        }
+
+        function loadCourses() {
+            database.ref('courses').orderByChild('active').equalTo(true).on('value', (snapshot) => {
+                const courses = snapshot.val();
+                const container = document.getElementById('coursesContainer');
+                
+                if (!courses) {
+                    container.innerHTML = '<div class="loading"><i class="fas fa-book"></i><p>কোন কোর্স পাওয়া যায়নি</p></div>';
+                    return;
+                }
+
+                container.innerHTML = '';
+                Object.entries(courses).forEach(([id, course]) => {
+                    const courseCard = document.createElement('div');
+                    courseCard.className = 'course-card';
+                    
+                    // Check if user has already purchased this course
+                    const hasPurchased = userCourses && userCourses[id];
+                    const isApproved = hasPurchased && userCourses[id].approved;
+                    const isPending = hasPurchased && !userCourses[id].approved;
+                    
+                    let buttonHtml = '';
+                    let statusHtml = '';
+                    
+                    if (isApproved) {
+                        buttonHtml = `
+                            <button class="btn btn-success" onclick="openCourseContent('${id}', '${course.name}')">
+                                <i class="fas fa-play-circle"></i> ক্লাস করুন
+                            </button>
+                        `;
+                        statusHtml = `<span class="status-badge status-approved"><i class="fas fa-check-circle"></i> অনুমোদিত</span>`;
+                    } else if (isPending) {
+                        buttonHtml = `
+                            <button class="btn btn-secondary" disabled>
+                                <i class="fas fa-clock"></i> ক্রয় আবেদন পেন্ডিং
+                            </button>
+                        `;
+                        statusHtml = `<span class="status-badge status-pending"><i class="fas fa-clock"></i> পেন্ডিং</span>`;
+                    } else {
+                        buttonHtml = `
+                            <button class="btn btn-primary" onclick="openPurchaseModal('${id}')">
+                                <i class="fas fa-shopping-cart"></i> ${currentUser ? 'ক্রয় করুন' : 'ক্রয় করতে লগইন করুন'}
+                            </button>
+                        `;
+                    }
+
+                    courseCard.innerHTML = `
+                        <div class="course-image">
+                            ${course.image ? `<img src="${course.image}" alt="${course.name}" style="width: 100%; height: 100%; object-fit: cover;">` : '<i class="fas fa-book"></i>'}
+                            <div class="course-badge">৳ ${course.price}</div>
+                        </div>
+                        <div class="course-content">
+                            <h3 class="course-title">${course.name}</h3>
+                            <p class="course-description">${course.description || 'কোর্সের বিস্তারিত বিবরণ'}</p>
+                            <div class="course-meta">
+                                <div>
+                                    ${statusHtml}
+                                </div>
+                                ${buttonHtml}
+                            </div>
+                        </div>
+                    `;
+                    container.appendChild(courseCard);
+                });
+            });
+        }
+
+        function loadUserData(userId) {
+            // Load user info
+            database.ref('users/' + userId).once('value', (snapshot) => {
+                const user = snapshot.val();
+                document.getElementById('userInfo').innerHTML = `
+                    <h3><i class="fas fa-user-circle"></i> ব্যবহারকারী তথ্য</h3>
+                    <p><strong><i class="fas fa-user"></i> নাম:</strong> ${user?.name || 'N/A'}</p>
+                    <p><strong><i class="fas fa-envelope"></i> ইমেইল:</strong> ${user?.email || 'N/A'}</p>
+                    <p><strong><i class="fas fa-phone"></i> মোবাইল:</strong> ${user?.phone || 'N/A'}</p>
+                `;
+            });
+
+            // Load purchased courses
+            database.ref('userCourses/' + userId).on('value', (snapshot) => {
+                const userCourses = snapshot.val();
+                const container = document.getElementById('purchasedCourses');
+                
+                if (!userCourses) {
+                    container.innerHTML = '<p><i class="fas fa-info-circle"></i> আপনি এখনো কোন কোর্স ক্রয় করেননি</p>';
+                    return;
+                }
+
+                container.innerHTML = '';
+                Object.entries(userCourses).forEach(([courseId, purchase]) => {
+                    database.ref('courses/' + courseId).once('value', (courseSnap) => {
+                        const course = courseSnap.val();
+                        if (course) {
+                            const courseItem = document.createElement('div');
+                            courseItem.className = 'course-card';
+                            courseItem.style.marginBottom = '1.5rem';
+                            
+                            let actionButton = '';
+                            let statusBadge = '';
+                            
+                            if (purchase.approved) {
+                                actionButton = `
+                                    <button class="btn btn-success" style="margin-top: 1rem;" onclick="openCourseContent('${courseId}', '${course.name}')">
+                                        <i class="fas fa-play-circle"></i> ক্লাস করুন
+                                    </button>
+                                `;
+                                statusBadge = `<span class="status-badge status-approved"><i class="fas fa-check-circle"></i> অনুমোদিত</span>`;
+                            } else {
+                                actionButton = `
+                                    <button class="btn btn-secondary" style="margin-top: 1rem;" disabled>
+                                        <i class="fas fa-clock"></i> অনুমোদনের জন্য অপেক্ষমান
+                                    </button>
+                                `;
+                                statusBadge = `<span class="status-badge status-pending"><i class="fas fa-clock"></i> পেন্ডিং</span>`;
+                            }
+                            
+                            courseItem.innerHTML = `
+                                <div class="course-content">
+                                    <h4 class="course-title">${course.name}</h4>
+                                    <p class="course-description">${course.description || ''}</p>
+                                    <div class="course-meta">
+                                        <div>
+                                            <span class="course-price">ক্রয়কৃত</span>
+                                            ${statusBadge}
+                                        </div>
+                                    </div>
+                                    ${actionButton}
+                                </div>
+                            `;
+                            container.appendChild(courseItem);
+                        }
+                    });
+                });
+            });
+        }
+
+        // Course Content Functions
+        function openCourseContent(courseId, courseName) {
+            currentCourseContent = {
+                courseId: courseId,
+                courseName: courseName,
+                level: 'course'
+            };
+            
+            // Update breadcrumb
+            document.getElementById('breadcrumb').innerHTML = `
+                <span class="breadcrumb-item" onclick="showSection('dashboard')">
+                    <i class="fas fa-tachometer-alt"></i> ড্যাশবোর্ড
+                </span>
+                <span class="breadcrumb-separator">></span>
+                <span class="breadcrumb-item">${courseName}</span>
+            `;
+            
+            // Update title
+            document.getElementById('courseContentTitle').textContent = courseName;
+            
+            // Load course content
+            loadCourseContent(courseId);
+            
+            // Show course content section
+            showSection('courseContent');
+        }
+
+        function loadCourseContent(courseId) {
+            const container = document.getElementById('courseContentContainer');
+            const navContainer = document.getElementById('contentNav');
+            
+            container.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin"></i><p>কন্টেন্ট লোড হচ্ছে...</p></div>';
+            navContainer.innerHTML = '';
+            
+            // Load subjects for this course
+            database.ref('courses/' + courseId + '/subjects').once('value', (snapshot) => {
+                const subjects = snapshot.val();
+                
+                if (!subjects) {
+                    container.innerHTML = '<p>এই কোর্সে এখনো কোন বিষয় যোগ করা হয়নি</p>';
+                    return;
+                }
+                
+                container.innerHTML = '';
+                navContainer.innerHTML = '<h3 style="width: 100%; margin-bottom: 1rem;">বিষয়সমূহ:</h3>';
+                
+                Object.entries(subjects).forEach(([subjectId, subject]) => {
+                    // Add to navigation
+                    const navItem = document.createElement('button');
+                    navItem.className = 'btn btn-outline btn-sm';
+                    navItem.innerHTML = `<i class="fas fa-folder"></i> ${subject.name}`;
+                    navItem.onclick = () => openSubject(subjectId, subject.name);
+                    navContainer.appendChild(navItem);
+                    
+                    // Add to content
+                    const subjectItem = document.createElement('div');
+                    subjectItem.className = 'content-item';
+                    subjectItem.innerHTML = `
+                        <h4><i class="fas fa-folder-open"></i> ${subject.name}</h4>
+                        <p>${subject.description || 'বিষয়ের বিবরণ'}</p>
+                        <button class="btn btn-primary btn-sm" onclick="openSubject('${subjectId}', '${subject.name}')">
+                            <i class="fas fa-eye"></i> বিষয় দেখুন
+                        </button>
+                    `;
+                    container.appendChild(subjectItem);
+                });
+            });
+        }
+
+        function openSubject(subjectId, subjectName) {
+            currentCourseContent.subjectId = subjectId;
+            currentCourseContent.subjectName = subjectName;
+            currentCourseContent.level = 'subject';
+            
+            // Update breadcrumb
+            document.getElementById('breadcrumb').innerHTML = `
+                <span class="breadcrumb-item" onclick="showSection('dashboard')">
+                    <i class="fas fa-tachometer-alt"></i> ড্যাশবোর্ড
+                </span>
+                <span class="breadcrumb-separator">></span>
+                <span class="breadcrumb-item" onclick="openCourseContent('${currentCourseContent.courseId}', '${currentCourseContent.courseName}')">
+                    ${currentCourseContent.courseName}
+                </span>
+                <span class="breadcrumb-separator">></span>
+                <span class="breadcrumb-item">${subjectName}</span>
+            `;
+            
+            // Update title
+            document.getElementById('courseContentTitle').textContent = subjectName;
+            
+            // Load subject content (chapters)
+            loadSubjectContent(subjectId);
+        }
+
+        function loadSubjectContent(subjectId) {
+            const container = document.getElementById('courseContentContainer');
+            const navContainer = document.getElementById('contentNav');
+            
+            container.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin"></i><p>অধ্যায় লোড হচ্ছে...</p></div>';
+            navContainer.innerHTML = '<h3 style="width: 100%; margin-bottom: 1rem;">অধ্যায়সমূহ:</h3>';
+            
+            database.ref('courses/' + currentCourseContent.courseId + '/subjects/' + subjectId + '/chapters').once('value', (snapshot) => {
+                const chapters = snapshot.val();
+                
+                if (!chapters) {
+                    container.innerHTML = '<p>এই বিষয়ে এখনো কোন অধ্যায় যোগ করা হয়নি</p>';
+                    return;
+                }
+                
+                container.innerHTML = '';
+                
+                Object.entries(chapters).forEach(([chapterId, chapter]) => {
+                    // Add to navigation
+                    const navItem = document.createElement('button');
+                    navItem.className = 'btn btn-outline btn-sm';
+                    navItem.innerHTML = `<i class="fas fa-file-alt"></i> ${chapter.name}`;
+                    navItem.onclick = () => openChapter(chapterId, chapter.name);
+                    navContainer.appendChild(navItem);
+                    
+                    // Add to content
+                    const chapterItem = document.createElement('div');
+                    chapterItem.className = 'content-item';
+                    chapterItem.innerHTML = `
+                        <h4><i class="fas fa-file-alt"></i> ${chapter.name}</h4>
+                        <p>${chapter.description || 'অধ্যায়ের বিবরণ'}</p>
+                        <button class="btn btn-primary btn-sm" onclick="openChapter('${chapterId}', '${chapter.name}')">
+                            <i class="fas fa-play"></i> অধ্যায় দেখুন
+                        </button>
+                    `;
+                    container.appendChild(chapterItem);
+                });
+            });
+        }
+
+        function openChapter(chapterId, chapterName) {
+            currentCourseContent.chapterId = chapterId;
+            currentCourseContent.chapterName = chapterName;
+            currentCourseContent.level = 'chapter';
+            
+            // Update breadcrumb
+            document.getElementById('breadcrumb').innerHTML = `
+                <span class="breadcrumb-item" onclick="showSection('dashboard')">
+                    <i class="fas fa-tachometer-alt"></i> ড্যাশবোর্ড
+                </span>
+                <span class="breadcrumb-separator">></span>
+                <span class="breadcrumb-item" onclick="openCourseContent('${currentCourseContent.courseId}', '${currentCourseContent.courseName}')">
+                    ${currentCourseContent.courseName}
+                </span>
+                <span class="breadcrumb-separator">></span>
+                <span class="breadcrumb-item" onclick="openSubject('${currentCourseContent.subjectId}', '${currentCourseContent.subjectName}')">
+                    ${currentCourseContent.subjectName}
+                </span>
+                <span class="breadcrumb-separator">></span>
+                <span class="breadcrumb-item">${chapterName}</span>
+            `;
+            
+            // Update title
+            document.getElementById('courseContentTitle').textContent = chapterName;
+            
+            // Load chapter content (classes)
+            loadChapterContent(chapterId);
+        }
+
+        function loadChapterContent(chapterId) {
+            const container = document.getElementById('courseContentContainer');
+            const navContainer = document.getElementById('contentNav');
+            
+            container.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin"></i><p>ক্লাস লোড হচ্ছে...</p></div>';
+            navContainer.innerHTML = '<h3 style="width: 100%; margin-bottom: 1rem;">ক্লাসসমূহ:</h3>';
+            
+            database.ref('courses/' + currentCourseContent.courseId + '/subjects/' + currentCourseContent.subjectId + '/chapters/' + chapterId + '/classes').once('value', (snapshot) => {
+                const classes = snapshot.val();
+                
+                if (!classes) {
+                    container.innerHTML = '<p>এই অধ্যায়ে এখনো কোন ক্লাস যোগ করা হয়নি</p>';
+                    return;
+                }
+                
+                container.innerHTML = '';
+                
+                Object.entries(classes).forEach(([classId, classItem]) => {
+                    // Add to navigation
+                    const navItem = document.createElement('button');
+                    navItem.className = 'btn btn-outline btn-sm';
+                    navItem.innerHTML = `<i class="fas fa-play-circle"></i> ${classItem.name}`;
+                    navItem.onclick = () => openClass(classId, classItem);
+                    navContainer.appendChild(navItem);
+                    
+                    // Add to content
+                    const classContentItem = document.createElement('div');
+                    classContentItem.className = 'content-item';
+                    classContentItem.innerHTML = `
+                        <h4><i class="fas fa-play-circle"></i> ${classItem.name}</h4>
+                        <div class="class-resources mt-1">
+                            ${classItem.video ? 
+                                `<button class="btn btn-primary btn-sm" onclick="openClass('${classId}', ${JSON.stringify(classItem).replace(/"/g, '&quot;')})">
+                                    <i class="fas fa-video"></i> ভিডিও দেখুন
+                                </button>` : 
+                                ''
+                            }
+                            ${classItem.sheet ? 
+                                `<button class="btn btn-outline btn-sm" onclick="downloadPDF('${classItem.sheet}', '${classItem.name || 'lecture'}.pdf')">
+                                    <i class="fas fa-file-pdf"></i> লেকচার শিট
+                                </button>` : 
+                                ''
+                            }
+                        </div>
+                    `;
+                    container.appendChild(classContentItem);
+                });
+            });
+        }
+
+        function openClass(classId, classItem) {
+            currentCourseContent.classId = classId;
+            currentCourseContent.className = classItem.name;
+            currentCourseContent.level = 'class';
+            
+            // Update breadcrumb
+            document.getElementById('breadcrumb').innerHTML = `
+                <span class="breadcrumb-item" onclick="showSection('dashboard')">
+                    <i class="fas fa-tachometer-alt"></i> ড্যাশবোর্ড
+                </span>
+                <span class="breadcrumb-separator">></span>
+                <span class="breadcrumb-item" onclick="openCourseContent('${currentCourseContent.courseId}', '${currentCourseContent.courseName}')">
+                    ${currentCourseContent.courseName}
+                </span>
+                <span class="breadcrumb-separator">></span>
+                <span class="breadcrumb-item" onclick="openSubject('${currentCourseContent.subjectId}', '${currentCourseContent.subjectName}')">
+                    ${currentCourseContent.subjectName}
+                </span>
+                <span class="breadcrumb-separator">></span>
+                <span class="breadcrumb-item" onclick="openChapter('${currentCourseContent.chapterId}', '${currentCourseContent.chapterName}')">
+                    ${currentCourseContent.chapterName}
+                </span>
+                <span class="breadcrumb-separator">></span>
+                <span class="breadcrumb-item">${classItem.name}</span>
+            `;
+            
+            // Update title
+            document.getElementById('courseContentTitle').textContent = classItem.name;
+            
+            // Load class content
+            loadClassContent(classItem);
+        }
+
+        function loadClassContent(classItem) {
+            const container = document.getElementById('courseContentContainer');
+            const navContainer = document.getElementById('contentNav');
+            
+            navContainer.innerHTML = '<h3 style="width: 100%; margin-bottom: 1rem;">ক্লাস কন্টেন্ট:</h3>';
+            
+            let videoHtml = '';
+            let qualitySelectHtml = '';
+            
+            if (classItem.video) {
+                // Check if video is a single URL or has multiple qualities
+                if (typeof classItem.video === 'string') {
+                    // Single URL - check if it's a template URL with {quality} placeholder
+                    if (classItem.video.includes('{quality}')) {
+                        // This is a template URL, we need to generate URLs for different qualities
+                        const videoUrl = classItem.video.replace('{quality}', currentVideoQuality + 'p');
+                        
+                        qualitySelectHtml = `
+                            <div class="video-controls">
+                                <select id="qualitySelect" class="quality-select" onchange="changeVideoQuality(this.value)">
+                                    <option value="360" ${currentVideoQuality === '360' ? 'selected' : ''}>360p (ডাটা সেভ)</option>
+                                    <option value="480" ${currentVideoQuality === '480' ? 'selected' : ''}>480p (মাঝারি)</option>
+                                    <option value="720" ${currentVideoQuality === '720' ? 'selected' : ''}>720p (HD)</option>
+                                    <option value="1080" ${currentVideoQuality === '1080' ? 'selected' : ''}>1080p (Full HD)</option>
+                                </select>
+                            </div>
+                        `;
+                        
+                        // Check if video URL is an HLS stream
+                        if (videoUrl.includes('.m3u8')) {
+                            videoHtml = `
+                                <div class="class-video">
+                                    <video id="videoPlayer" controls autoplay></video>
+                                    ${qualitySelectHtml}
+                                </div>
+                            `;
+                        } else {
+                            videoHtml = `
+                                <div class="class-video">
+                                    <video id="videoPlayer" controls autoplay>
+                                        <source src="${videoUrl}" type="video/mp4">
+                                        আপনার ব্রাউজার ভিডিও ট্যাগ সাপোর্ট করে না।
+                                    </video>
+                                    ${qualitySelectHtml}
+                                </div>
+                            `;
+                        }
+                    } else {
+                        // Single URL without template - no quality selector
+                        const videoUrl = classItem.video;
+                        
+                        if (videoUrl.includes('.m3u8')) {
+                            videoHtml = `
+                                <div class="class-video">
+                                    <video id="videoPlayer" controls autoplay></video>
+                                </div>
+                            `;
+                        } else {
+                            videoHtml = `
+                                <div class="class-video">
+                                    <video id="videoPlayer" controls autoplay>
+                                        <source src="${videoUrl}" type="video/mp4">
+                                        আপনার ব্রাউজার ভিডিও ট্যাগ সাপোর্ট করে না।
+                                    </video>
+                                </div>
+                            `;
+                        }
+                    }
+                } else if (typeof classItem.video === 'object') {
+                    // Multiple quality options available
+                    const videoUrl = classItem.video[currentVideoQuality] || classItem.video['480'] || classItem.video[Object.keys(classItem.video)[0]];
+                    
+                    qualitySelectHtml = `
+                        <div class="video-controls">
+                            <select id="qualitySelect" class="quality-select" onchange="changeVideoQuality(this.value)">
+                                ${Object.keys(classItem.video).map(quality => `
+                                    <option value="${quality}" ${currentVideoQuality === quality ? 'selected' : ''}>${quality}p</option>
+                                `).join('')}
+                            </select>
+                        </div>
+                    `;
+                    
+                    // Check if video URL is an HLS stream
+                    if (videoUrl.includes('.m3u8')) {
+                        videoHtml = `
+                            <div class="class-video">
+                                <video id="videoPlayer" controls autoplay></video>
+                                ${qualitySelectHtml}
+                            </div>
+                        `;
+                    } else {
+                        videoHtml = `
+                            <div class="class-video">
+                                <video id="videoPlayer" controls autoplay>
+                                    <source src="${videoUrl}" type="video/mp4">
+                                    আপনার ব্রাউজার ভিডিও ট্যাগ সাপোর্ট করে না।
+                                </video>
+                                ${qualitySelectHtml}
+                            </div>
+                        `;
+                    }
+                }
+            } else {
+                videoHtml = '<p>এই ক্লাসের জন্য ভিডিও উপলব্ধ নেই</p>';
+            }
+            
+            container.innerHTML = `
+                <div class="content-item">
+                    <h4><i class="fas fa-play-circle"></i> ${classItem.name}</h4>
+                    ${videoHtml}
+                    <div class="class-resources">
+                        ${classItem.sheet ? `
+                            <button class="btn btn-primary" onclick="downloadPDF('${classItem.sheet}', '${classItem.name || 'lecture'}.pdf')">
+                                <i class="fas fa-download"></i> লেকচার শিট ডাউনলোড করুন
+                            </button>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+            
+            // Initialize video player after DOM is updated
+            setTimeout(() => {
+                initializeVideoPlayer(classItem);
+            }, 100);
+        }
+
+        function initializeVideoPlayer(classItem) {
+            const videoElement = document.getElementById('videoPlayer');
+            if (!videoElement) return;
+            
+            // Clean up previous HLS instance if exists
+            if (hlsInstance) {
+                hlsInstance.destroy();
+                hlsInstance = null;
+            }
+            
+            let videoUrl;
+            
+            // Determine video URL based on current quality
+            if (typeof classItem.video === 'string') {
+                if (classItem.video.includes('{quality}')) {
+                    // Template URL
+                    videoUrl = classItem.video.replace('{quality}', currentVideoQuality + 'p');
+                } else {
+                    // Single URL
+                    videoUrl = classItem.video;
+                }
+            } else if (typeof classItem.video === 'object') {
+                videoUrl = classItem.video[currentVideoQuality] || classItem.video['480'] || classItem.video[Object.keys(classItem.video)[0]];
+            } else {
+                return;
+            }
+            
+            // Check if video URL is an HLS stream
+            if (videoUrl.includes('.m3u8')) {
+                if (Hls.isSupported()) {
+                    hlsInstance = new Hls();
+                    hlsInstance.loadSource(videoUrl);
+                    hlsInstance.attachMedia(videoElement);
+                    hlsInstance.on(Hls.Events.MANIFEST_PARSED, function() {
+                        videoElement.play();
+                    });
+                } else if (videoElement.canPlayType('application/vnd.apple.mpegurl')) {
+                    videoElement.src = videoUrl;
+                    videoElement.play();
+                }
+            } else {
+                // Regular MP4 video
+                videoElement.src = videoUrl;
+                videoElement.play();
+            }
+        }
+
+        function changeVideoQuality(quality) {
+            currentVideoQuality = quality;
+            
+            // Reload the current class with new quality
+            if (currentCourseContent && currentCourseContent.level === 'class') {
+                const classId = currentCourseContent.classId;
+                
+                // We need to get the class data again to reload with new quality
+                database.ref('courses/' + currentCourseContent.courseId + '/subjects/' + currentCourseContent.subjectId + '/chapters/' + currentCourseContent.chapterId + '/classes/' + classId).once('value', (snapshot) => {
+                    const classItem = snapshot.val();
+                    if (classItem && classItem.video) {
+                        // Clean up previous HLS instance if exists
+                        if (hlsInstance) {
+                            hlsInstance.destroy();
+                            hlsInstance = null;
+                        }
+                        
+                        let videoUrl;
+                        
+                        // Determine video URL based on new quality
+                        if (typeof classItem.video === 'string') {
+                            if (classItem.video.includes('{quality}')) {
+                                // Template URL
+                                videoUrl = classItem.video.replace('{quality}', quality + 'p');
+                            } else {
+                                videoUrl = classItem.video;
+                            }
+                        } else if (typeof classItem.video === 'object') {
+                            videoUrl = classItem.video[quality] || classItem.video['480'] || classItem.video[Object.keys(classItem.video)[0]];
+                        }
+                        
+                        if (!videoUrl) return;
+                        
+                        // Update the video player
+                        const videoElement = document.getElementById('videoPlayer');
+                        if (videoElement) {
+                            // Check if video URL is an HLS stream
+                            if (videoUrl.includes('.m3u8')) {
+                                if (Hls.isSupported()) {
+                                    hlsInstance = new Hls();
+                                    hlsInstance.loadSource(videoUrl);
+                                    hlsInstance.attachMedia(videoElement);
+                                    hlsInstance.on(Hls.Events.MANIFEST_PARSED, function() {
+                                        videoElement.play();
+                                    });
+                                } else if (videoElement.canPlayType('application/vnd.apple.mpegurl')) {
+                                    videoElement.src = videoUrl;
+                                    videoElement.play();
+                                }
+                            } else {
+                                // Regular MP4 video
+                                videoElement.src = videoUrl;
+                                videoElement.play();
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        // PDF Download Function
+        function downloadPDF(url, filename) {
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename || 'document.pdf';
+            link.target = '_blank';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Authentication Functions
+        function openLoginModal() {
+            document.getElementById('loginModal').style.display = 'block';
+        }
+
+        function openSignupModal() {
+            document.getElementById('signupModal').style.display = 'block';
+        }
+
+        function login() {
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+
+            if (!email || !password) {
+                alert('দয়া করে ইমেইল এবং পাসওয়ার্ড দিন');
+                return;
+            }
+
+            auth.signInWithEmailAndPassword(email, password)
+                .then((userCredential) => {
+                    closeModals();
+                    alert('সফলভাবে লগইন হয়েছে!');
+                })
+                .catch((error) => {
+                    alert('লগইন ত্রুটি: ' + error.message);
+                });
+        }
+
+        function signup() {
+            const name = document.getElementById('signupName').value;
+            const email = document.getElementById('signupEmail').value;
+            const password = document.getElementById('signupPassword').value;
+            const phone = document.getElementById('signupPhone').value;
+
+            if (!name || !email || !password || !phone) {
+                alert('দয়া করে সব তথ্য পূরণ করুন');
+                return;
+            }
+
+            if (password.length < 6) {
+                alert('পাসওয়ার্ড ন্যূনতম ৬ অক্ষর হতে হবে');
+                return;
+            }
+
+            auth.createUserWithEmailAndPassword(email, password)
+                .then((userCredential) => {
+                    const user = userCredential.user;
+                    
+                    // Save user data to database
+                    return database.ref('users/' + user.uid).set({
+                        name: name,
+                        email: email,
+                        phone: phone,
+                        createdAt: Date.now()
+                    });
+                })
+                .then(() => {
+                    closeModals();
+                    alert('সফলভাবে রেজিস্টার হয়েছে!');
+                })
+                .catch((error) => {
+                    alert('রেজিস্টার ত্রুটি: ' + error.message);
+                });
+        }
+
+        function logout() {
+            auth.signOut()
+                .then(() => {
+                    alert('সফলভাবে লগআউট হয়েছে!');
+                    showSection('home');
+                    updateNavigation(false);
+                    document.getElementById('purchasedCourses').innerHTML = '';
+                    document.getElementById('userInfo').innerHTML = '';
+                    loadCourses();
+                })
+                .catch((error) => {
+                    alert('লগআউট ত্রুটি: ' + error.message);
+                });
+        }
+
+        // Purchase Functions
+        function openPurchaseModal(courseId) {
+            if (!currentUser) {
+                alert('দয়া করে প্রথমে লগইন করুন');
+                openLoginModal();
+                return;
+            }
+
+            selectedCourse = courseId;
+            
+            database.ref('courses/' + courseId).once('value', (snapshot) => {
+                const course = snapshot.val();
+                const purchaseButton = document.getElementById('purchaseButton');
+                
+                // Check if user has already purchased this course
+                if (userCourses && userCourses[courseId]) {
+                    if (userCourses[courseId].approved) {
+                        purchaseButton.disabled = true;
+                        purchaseButton.innerHTML = '<i class="fas fa-check-circle"></i> আপনি ইতিমধ্যে এই কোর্স ক্রয় করেছেন';
+                    } else {
+                        purchaseButton.disabled = true;
+                        purchaseButton.innerHTML = '<i class="fas fa-clock"></i> আপনার ক্রয় আবেদন পেন্ডিং আছে';
+                    }
+                } else {
+                    purchaseButton.disabled = false;
+                    purchaseButton.innerHTML = '<i class="fas fa-check-circle"></i> কোর্স ক্রয় করুন';
+                }
+
+                document.getElementById('purchaseCourseInfo').innerHTML = `
+                    <div class="course-card" style="box-shadow: none; border: 1px solid var(--light-gray);">
+                        <div class="course-content">
+                            <h3 class="course-title">${course.name}</h3>
+                            <p class="course-description">${course.description || ''}</p>
+                            <div class="course-price">মূল্য: ৳ ${course.price}</div>
+                            ${userCourses && userCourses[courseId] ? 
+                                `<div class="mt-1">
+                                    <span class="status-badge ${userCourses[courseId].approved ? 'status-approved' : 'status-pending'}">
+                                        <i class="fas ${userCourses[courseId].approved ? 'fa-check-circle' : 'fa-clock'}"></i> 
+                                        ${userCourses[courseId].approved ? 'অনুমোদিত' : 'পেন্ডিং'}
+                                    </span>
+                                </div>` : 
+                                ''
+                            }
+                        </div>
+                    </div>
+                `;
+            });
+
+            document.getElementById('purchaseModal').style.display = 'block';
+        }
+
+        function purchaseCourse() {
+            if (!currentUser) {
+                alert('দয়া করে প্রথমে লগইন করুন');
+                return;
+            }
+
+            // Check if already purchased
+            if (userCourses && userCourses[selectedCourse]) {
+                alert('আপনি ইতিমধ্যে এই কোর্স ক্রয় করেছেন!');
+                closeModals();
+                return;
+            }
+
+            const phone = document.getElementById('purchasePhone').value;
+            const transactionId = document.getElementById('transactionId').value;
+            const transactionNumber = document.getElementById('transactionNumber').value;
+
+            if (!phone || !transactionId || !transactionNumber) {
+                alert('দয়া করে সব তথ্য পূরণ করুন');
+                return;
+            }
+
+            const purchaseData = {
+                userId: currentUser.uid,
+                courseId: selectedCourse,
+                phone: phone,
+                transactionId: transactionId,
+                transactionNumber: transactionNumber,
+                approved: false,
+                timestamp: Date.now()
+            };
+
+            // Update userCourses locally immediately
+            userCourses[selectedCourse] = {
+                approved: false,
+                phone: phone,
+                transactionId: transactionId,
+                transactionNumber: transactionNumber,
+                timestamp: Date.now()
+            };
+
+            database.ref('purchases').push(purchaseData)
+                .then(() => {
+                    // Also update userCourses in database
+                    return database.ref('userCourses/' + currentUser.uid + '/' + selectedCourse).set({
+                        approved: false,
+                        phone: phone,
+                        transactionId: transactionId,
+                        transactionNumber: transactionNumber,
+                        timestamp: Date.now()
+                    });
+                })
+                .then(() => {
+                    alert('আপনার ক্রয় আবেদন জমা হয়েছে! অ্যাডমিন অনুমোদন করার পর আপনি কোর্স এক্সেস করতে পারবেন।');
+                    closeModals();
+                    
+                    // Clear form
+                    document.getElementById('purchasePhone').value = '';
+                    document.getElementById('transactionId').value = '';
+                    document.getElementById('transactionNumber').value = '';
+                    
+                    // Reload courses to update UI
+                    loadCourses();
+                })
+                .catch((error) => {
+                    alert('ক্রয় ত্রুটি: ' + error.message);
+                });
+        }
+
+        // Utility Functions
+        function closeModals() {
+            document.querySelectorAll('.modal').forEach(modal => {
+                modal.style.display = 'none';
+            });
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            if (event.target.classList.contains('modal')) {
+                closeModals();
+            }
+        }
+    </script>
+</body>
+</html>
